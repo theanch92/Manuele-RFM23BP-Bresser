@@ -9,7 +9,7 @@
 
 const char *hostname = "Manuele_Bresser";
 const char *ssid = "Vodafone-42180441";
-const char *password = "ak4uv64lfh3bwmf";
+const char *password = "";
 const char *mqtt_server = "theanch.com";
 
 RH_RF22 rf22(D8, D1);
