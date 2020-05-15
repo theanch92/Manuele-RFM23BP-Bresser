@@ -1,5 +1,5 @@
 # RFM23BP-Bresser
- Reverse Ingeniring of RFM23BP inside in-door unit.
+Reverse Engineering of RFM23BP inside in-door unit.
  
  Pin:
 1    SDN
