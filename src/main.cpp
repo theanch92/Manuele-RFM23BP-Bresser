@@ -88,9 +88,11 @@ void loop()
       float temperature = temp_raw * 0.1f;
       int humidity = (msg[22] & 0x0f) + ((msg[22] & 0xf0) >> 4) * 10;
       float wind_direction_deg = ((msg[17] & 0xf0) >> 4) * 22.5f;
-      int gust_raw = (msg[16] & 0x0f) + ((msg[16] & 0xf0) >> 4) * 10 + (msg[15] & 0x0f) * 100;
+      //int gust_raw = (msg[16] & 0x0f) + ((msg[16] & 0xf0) >> 4) * 10 + (msg[15] & 0x0f) * 100; old
+      int gust_raw = ((msg[17] & 0x0f) << 8) + msg[16]; //fix merbanan/rtl_433#1315
       float wind_gust = gust_raw * 0.1f;
-      int wind_raw = (msg[18] & 0x0f) + ((msg[18] & 0xf0) >> 4) * 10 + (msg[17] & 0x0f) * 100;
+      //int wind_raw = (msg[18] & 0x0f) + ((msg[18] & 0xf0) >> 4) * 10 + (msg[17] & 0x0f) * 100; old
+      int wind_raw = (msg[18] & 0x0f) + ((msg[18] & 0xf0) >> 4) * 10 + (msg[19] & 0x0f) * 100; 
       float wind_avg = wind_raw * 0.1f;
       int rain_raw = (msg[23] & 0x0f) + ((msg[23] & 0xf0) >> 4) * 10 + (msg[24] & 0x0f) * 100;
       float rain = rain_raw * 0.1f;
