@@ -16,11 +16,6 @@ RH_RF22 rf22(D8, D1);
 WiFiClient espClient;
 PubSubClient client(espClient);
 
-unsigned long loopMillis = 0;
-unsigned long datiMillis = 0;
-unsigned long currentMillis;
-String Modalita = "Auto";
-
 void setup_wifi()
 {
   delay(10);
@@ -55,6 +50,7 @@ void setup()
 {
   setup_wifi();
   client.setServer(mqtt_server, 1883);
+  client.setBufferSize(1200);
   if (!rf22.init())
   {
     //Init Failed
@@ -88,14 +84,13 @@ void loop()
       float temperature = temp_raw * 0.1f;
       int humidity = (msg[22] & 0x0f) + ((msg[22] & 0xf0) >> 4) * 10;
       float wind_direction_deg = ((msg[17] & 0xf0) >> 4) * 22.5f;
-      //int gust_raw = (msg[16] & 0x0f) + ((msg[16] & 0xf0) >> 4) * 10 + (msg[15] & 0x0f) * 100; old
-      int gust_raw = ((msg[17] & 0x0f) << 8) + msg[16]; //fix merbanan/rtl_433#1315
+      int gust_raw = ((msg[17] & 0x0f) << 8) + msg[16]; 
       float wind_gust = gust_raw * 0.1f;
-      //int wind_raw = (msg[18] & 0x0f) + ((msg[18] & 0xf0) >> 4) * 10 + (msg[17] & 0x0f) * 100; old
       int wind_raw = (msg[18] & 0x0f) + ((msg[18] & 0xf0) >> 4) * 10 + (msg[19] & 0x0f) * 100; 
       float wind_avg = wind_raw * 0.1f;
       int rain_raw = (msg[23] & 0x0f) + ((msg[23] & 0xf0) >> 4) * 10 + (msg[24] & 0x0f) * 100;
       float rain = rain_raw * 0.1f;
+      int battery_ok = ((msg[25] & 0x80) == 0);
 
       DynamicJsonDocument doc(512);
       doc["Dispositivo"] = NOME_ESP;
@@ -107,6 +102,7 @@ void loop()
       doc["Veloc"] = wind_avg;
       doc["Raffiche"] = wind_gust;
       doc["Direzione"] = wind_direction_deg;
+      doc["Batteria"] = battery_ok;
 
       char buffer[512];
       size_t n = serializeJson(doc, buffer);
