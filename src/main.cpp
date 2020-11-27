@@ -5,10 +5,10 @@
 #include <RH_RF22.h>
 
 #define NOME_ESP "Manuele_Bresser"
-#define MQTT_PUBLISH "Manuele/Bresser/Valori"
+#define MQTT_PUBLISH "tele/manuele_bresser/SENSOR"
 
 const char *hostname = "Manuele_Bresser";
-const char *ssid = "Vodafone-42180441";
+const char *ssid = "TIM-28045901";
 const char *password = "";
 const char *mqtt_server = "theanch.com";
 
