@@ -30,17 +30,29 @@
 //Function Definitions
 void sig_handler(int sig);
 
+#ifdef DRAGINO_GPS_HAT
+// Pin definitions for dragino gps hat
+#define RFM95_CS_PIN 25  // Slave Select on GPIO25 so P1 connector pin #22
+#define RFM95_IRQ_PIN 4 // IRQ on GPIO4 so P1 connector pin #7
+#define RFM95_RESET_PIN 17 // Reset on GPIO17 so P1 connector pin #11
+#undef RFM95_LED  // Dragino Board as no LED to drive
+#else
 //Pin Definitions
 #define RFM95_CS_PIN 8
 #define RFM95_IRQ_PIN 25
 #define RFM95_LED 4
+#endif
 
 //Client and Server Addresses
 #define CLIENT_ADDRESS 1
 #define SERVER_ADDRESS 2
 
 //RFM95 Configuration
-#define RFM95_FREQUENCY  915.00
+#ifdef EUROPE
+#define RFM95_FREQUENCY  868.00
+#else
+#define RFM95_FREQUENCY 915.00
+#endif
 #define RFM95_TXPOWER 14
 
 // Singleton instance of the radio driver
@@ -86,6 +98,7 @@ int main (int argc, const char* argv[] )
   rf95.setTxPower(RFM95_TXPOWER, false);
   rf95.setFrequency(RFM95_FREQUENCY);
   rf95.setThisAddress(SERVER_ADDRESS);
+  rf95.setModemConfig(RH_RF95::Bw125Cr48Sf4096);
   /* End Manager/Driver settings code */
 
   /* Begin Datagram Server Code */
