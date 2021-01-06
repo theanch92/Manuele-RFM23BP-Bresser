@@ -1,4 +1,5 @@
 #include <ESP8266WiFi.h>
+#include <ESP8266httpUpdate.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <SPI.h>
@@ -13,9 +14,59 @@ const char *ssid = "TIM-28045901";
 const char *password = "";
 const char *mqtt_server = "theanch.com";
 
+String versione_fw = "1.0";
+
 RH_RF22 rf22(D8, D1);
 WiFiClient espClient;
 PubSubClient client(espClient);
+
+void update_firmware(String link)
+{
+#ifdef DEBUG
+    Serial.println("Aggiorno");
+#endif
+    t_httpUpdate_return ret = ESPhttpUpdate.update(espClient, link);
+    switch (ret)
+    {
+    case HTTP_UPDATE_FAILED:
+
+#ifdef DEBUG
+        Serial.printf("HTTP_UPDATE_FAILD Error (%d): %s\n", ESPhttpUpdate.getLastError(), ESPhttpUpdate.getLastErrorString().c_str());
+#endif
+
+        break;
+
+    case HTTP_UPDATE_NO_UPDATES:
+
+#ifdef DEBUG
+        Serial.println("HTTP_UPDATE_NO_UPDATES");
+#endif
+
+        break;
+
+    case HTTP_UPDATE_OK:
+
+#ifdef DEBUG
+        Serial.println("HTTP_UPDATE_OK");
+#endif
+
+        break;
+    }
+}
+
+void callback(char *topic, byte *payload, unsigned int length)
+{
+    StaticJsonDocument<256> comandi_root;
+    deserializeJson(comandi_root, payload, length);
+
+    bool hasUpdate = comandi_root.containsKey("Update");
+
+    if (hasUpdate)
+    {
+        String update_link = comandi_root["Update"];
+        update_firmware(update_link);
+    }
+}
 
 void setup_wifi()
 {
@@ -52,6 +103,7 @@ void setup()
   setup_wifi();
   client.setServer(mqtt_server, 1883);
   client.setBufferSize(1200);
+  client.setCallback(callback);
   if (!rf22.init())
   {
     //Init Failed
@@ -95,6 +147,7 @@ void loop()
 
       DynamicJsonDocument doc(512);
       doc["Dispositivo"] = NOME_ESP;
+      doc["Versione"] = versione_fw;
       doc["Indirizzo IP"] = WiFi.localIP().toString();
       doc["Segnale"] = WiFi.RSSI();
       doc["Temperatura"] = temperature;
