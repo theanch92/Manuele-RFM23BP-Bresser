@@ -70,101 +70,101 @@ void callback(char *topic, byte *payload, unsigned int length)
 
 void setup_wifi()
 {
-  delay(10);
-  WiFi.hostname(hostname);
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid, password);
-  while (WiFi.waitForConnectResult() != WL_CONNECTED)
-  {
-    ESP.reset();
-  }
-  delay(10);
+    delay(10);
+    WiFi.hostname(hostname);
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(ssid, password);
+    while (WiFi.waitForConnectResult() != WL_CONNECTED)
+    {
+        ESP.reset();
+    }
+    delay(10);
 }
 
 void reconnect()
 {
-  while (!client.connected())
-  {
-    String clientId = NOME_ESP;
-    if (client.connect(clientId.c_str()))
+    while (!client.connected())
     {
-      //client.publish(MQTT_PUBLISH, NOME_ESP);
-      client.subscribe(MQTT_SUBSCRIBE);
+        String clientId = NOME_ESP;
+        if (client.connect(clientId.c_str()))
+        {
+            //client.publish(MQTT_PUBLISH, NOME_ESP);
+            client.subscribe(MQTT_SUBSCRIBE);
+        }
+        else
+        {
+            delay(5000);
+        }
     }
-    else
-    {
-      delay(5000);
-    }
-  }
 }
 
 void setup()
 {
-  setup_wifi();
-  client.setServer(mqtt_server, 1883);
-  client.setBufferSize(1200);
-  client.setCallback(callback);
-  if (!rf22.init())
-  {
-    //Init Failed
-  }
+    setup_wifi();
+    client.setServer(mqtt_server, 1883);
+    client.setBufferSize(1200);
+    client.setCallback(callback);
+    if (!rf22.init())
+    {
+        //Init Failed
+    }
 }
 
 void loop()
 {
-  if (!client.connected())
-  {
-    reconnect();
-  }
-  client.loop();
-
-  if (rf22.available())
-  {
-    uint8_t msg[26];
-    uint8_t len = sizeof(msg);
-    if (rf22.recv(msg, &len))
+    if (!client.connected())
     {
-      for (unsigned col = 0; col < sizeof(msg) / 2; ++col)
-      {
-        if ((msg[col] ^ msg[col + 13]) != 0xff)
+        reconnect();
+    }
+    client.loop();
+
+    if (rf22.available())
+    {
+        uint8_t msg[26];
+        uint8_t len = sizeof(msg);
+        if (rf22.recv(msg, &len))
         {
-          Serial.println("Messaggio errato");
+            for (unsigned col = 0; col < sizeof(msg) / 2; ++col)
+            {
+                if ((msg[col] ^ msg[col + 13]) != 0xff)
+                {
+                    Serial.println("Messaggio errato");
+                }
+            }
+            int temp_raw = (msg[20] & 0x0f) + ((msg[20] & 0xf0) >> 4) * 10 + (msg[21] & 0x0f) * 100;
+            if (msg[25] & 0x0f)
+                temp_raw = -temp_raw;
+            float temperature = temp_raw * 0.1f;
+            int humidity = (msg[22] & 0x0f) + ((msg[22] & 0xf0) >> 4) * 10;
+            float wind_direction_deg = ((msg[17] & 0xf0) >> 4) * 22.5f;
+            int gust_raw = ((msg[17] & 0x0f) << 8) + msg[16];
+            float wind_gust = gust_raw * 0.1f;
+            int wind_raw = (msg[18] & 0x0f) + ((msg[18] & 0xf0) >> 4) * 10 + (msg[19] & 0x0f) * 100;
+            float wind_avg = wind_raw * 0.1f;
+            int rain_raw = (msg[23] & 0x0f) + ((msg[23] & 0xf0) >> 4) * 10 + (msg[24] & 0x0f) * 100;
+            float rain = rain_raw * 0.1f;
+            int battery_ok = ((msg[25] & 0x80) == 0);
+
+            DynamicJsonDocument doc(512);
+            doc["Dispositivo"] = NOME_ESP;
+            doc["Versione"] = versione_fw;
+            doc["Indirizzo IP"] = WiFi.localIP().toString();
+            doc["Segnale"] = WiFi.RSSI();
+            doc["Temperatura"] = temperature;
+            doc["Umidita"] = humidity;
+            doc["Pioggia"] = rain;
+            doc["Veloc"] = wind_avg;
+            doc["Raffiche"] = wind_gust;
+            doc["Direzione"] = wind_direction_deg;
+            doc["Batteria"] = battery_ok;
+
+            char buffer[512];
+            size_t n = serializeJson(doc, buffer);
+            client.publish(MQTT_PUBLISH, buffer, n);
         }
-      }
-      int temp_raw = (msg[20] & 0x0f) + ((msg[20] & 0xf0) >> 4) * 10 + (msg[21] & 0x0f) * 100;
-      if (msg[25] & 0x0f)
-        temp_raw = -temp_raw;
-      float temperature = temp_raw * 0.1f;
-      int humidity = (msg[22] & 0x0f) + ((msg[22] & 0xf0) >> 4) * 10;
-      float wind_direction_deg = ((msg[17] & 0xf0) >> 4) * 22.5f;
-      int gust_raw = ((msg[17] & 0x0f) << 8) + msg[16]; 
-      float wind_gust = gust_raw * 0.1f;
-      int wind_raw = (msg[18] & 0x0f) + ((msg[18] & 0xf0) >> 4) * 10 + (msg[19] & 0x0f) * 100; 
-      float wind_avg = wind_raw * 0.1f;
-      int rain_raw = (msg[23] & 0x0f) + ((msg[23] & 0xf0) >> 4) * 10 + (msg[24] & 0x0f) * 100;
-      float rain = rain_raw * 0.1f;
-      int battery_ok = ((msg[25] & 0x80) == 0);
-
-      DynamicJsonDocument doc(512);
-      doc["Dispositivo"] = NOME_ESP;
-      doc["Versione"] = versione_fw;
-      doc["Indirizzo IP"] = WiFi.localIP().toString();
-      doc["Segnale"] = WiFi.RSSI();
-      doc["Temperatura"] = temperature;
-      doc["Umidita"] = humidity;
-      doc["Pioggia"] = rain;
-      doc["Veloc"] = wind_avg;
-      doc["Raffiche"] = wind_gust;
-      doc["Direzione"] = wind_direction_deg;
-      doc["Batteria"] = battery_ok;
-
-      char buffer[512];
-      size_t n = serializeJson(doc, buffer);
-      client.publish(MQTT_PUBLISH, buffer, n);
+        else
+        {
+            //Failed
+        }
     }
-    else
-    {
-      //Failed
-    }
-  }
 }
