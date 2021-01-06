@@ -6,6 +6,7 @@
 
 #define NOME_ESP "Manuele_Bresser"
 #define MQTT_PUBLISH "tele/manuele_bresser/SENSOR"
+#define MQTT_SUBSCRIBE "cmd/manuele_bresser"
 
 const char *hostname = "Manuele_Bresser";
 const char *ssid = "TIM-28045901";
@@ -37,7 +38,7 @@ void reconnect()
     if (client.connect(clientId.c_str()))
     {
       //client.publish(MQTT_PUBLISH, NOME_ESP);
-      //client.subscribe(MQTT_SUBSCRIBE);
+      client.subscribe(MQTT_SUBSCRIBE);
     }
     else
     {
