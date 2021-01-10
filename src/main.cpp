@@ -2,7 +2,6 @@
 #include <ESP8266httpUpdate.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
-#include <SPI.h>
 #include <RH_RF22.h>
 
 #define NOME_ESP "Manuele_Bresser"
@@ -31,27 +30,21 @@ void update_firmware(String link)
   switch (ret)
   {
   case HTTP_UPDATE_FAILED:
-
 #ifdef DEBUG
     Serial.printf("HTTP_UPDATE_FAILD Error (%d): %s\n", ESPhttpUpdate.getLastError(), ESPhttpUpdate.getLastErrorString().c_str());
 #endif
-
     break;
 
   case HTTP_UPDATE_NO_UPDATES:
-
 #ifdef DEBUG
     Serial.println("HTTP_UPDATE_NO_UPDATES");
 #endif
-
     break;
 
   case HTTP_UPDATE_OK:
-
 #ifdef DEBUG
     Serial.println("HTTP_UPDATE_OK");
 #endif
-
     break;
   }
 }
